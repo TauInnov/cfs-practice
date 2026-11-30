@@ -16,3 +16,5 @@ weeks:
     pages: [50_calorimetry, 51_resistors, 52_cayenne]
   - file: weeks/week7
     pages: [60_spring, 61_ramp, 62_tea]
+  - file: weeks/week8
+    pages: [70_bulb, 71_capacitor, 72_ruler]
