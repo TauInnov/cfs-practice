@@ -68,7 +68,8 @@ for i in range(len(names)):
     ax = axs[i // 2, i % 2]
     ax.plot(t, V0 * (1 - np.exp(-t / tau)), color="gray")
     ax.scatter(t_X, V_X, s=15)
-    deviation[names[i]] = np.abs(V0 * (1 - np.exp(-t_X / tau)) - V_X).max()
+    diff = V0 * (1 - np.exp(-t_X / tau)) - V_X
+    deviation[names[i]] = max(max(diff), max(-diff))
     ax.set_title(f"{names[i]}: max deviation {deviation[names[i]]:.2f} V")
 fig.savefig("capacitors.png", dpi=300, bbox_inches="tight")
 plt.show()
@@ -88,6 +89,13 @@ print(best)          # B
 
 **(א)** עם `1` במקום `1e-6`, <span dir="ltr">&#8288;$\tau$</span> גדול פי מיליון, והקבל כמעט לא נטען בשנייה אחת: כל המודלים קו שטוח באפס. הסטייה בכל הפאנלים זהה, 8.9, ו-`<` לא מחליף את הראשון. לכן נבחר A.
 
-**(ב)** <span dir="ltr">`ax.axvline(R * kit["B"] * 1e-6, color="gray")`</span>: בזמן 0.22, בין שתי המדידות שהחץ נמצא ביניהן.
+**(ב)** 
+
+```python
+tau_B = R * kit["B"] * 1e-6
+ax.plot([tau_B, tau_B], [0, V0], color="gray")
+```
+
+הקו בזמן 0.22, בין שתי המדידות שהחץ נמצא ביניהן.
 
 <p><a href="../board.html?round=capacitor">→ חזרה ללוח התשובות</a></p>

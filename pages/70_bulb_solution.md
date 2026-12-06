@@ -46,7 +46,8 @@ plt.show()
 **2. קווי שגיאה.**
 
 ```python
-off = np.abs(I_mA - I_model) > I_err
+gap = I_mA - I_model
+off = (gap > I_err) | (gap < -I_err)
 
 fig, ax = plt.subplots()
 ax.plot(V, I_model, color="gray", label="Ohm's law")
@@ -79,8 +80,9 @@ plt.show()
 ```python
 fig, ax = plt.subplots()
 counts, edges, bars = ax.hist(I_6V, bins=6, edgecolor="white")
-ax.axvline(I_6V.mean(), color="tab:red", label="mean of the readings")
-ax.axvline(I_mA[5], color="black", linestyle="--", label="the reading at 6 V")
+m = I_6V.mean()
+ax.plot([m, m], [0, max(counts)], color="tab:red", label="mean of the readings")
+ax.plot([I_mA[5], I_mA[5]], [0, max(counts)], color="black", linestyle="--", label="the reading at 6 V")
 ax.set_xlabel("I (mA)")
 ax.set_ylabel("Number of readings")
 ax.legend()
