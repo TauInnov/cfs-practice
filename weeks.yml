@@ -20,3 +20,5 @@ weeks:
     pages: [70_bulb, 71_capacitor, 72_speed]
   - file: weeks/week9
     pages: [80_pendulum, 81_kepler, 82_jupiter]
+  - file: weeks/week10
+    pages: [90_sprint]
