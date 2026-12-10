@@ -22,3 +22,5 @@ weeks:
     pages: [80_pendulum, 81_kepler, 82_jupiter]
   - file: weeks/week10
     pages: [90_sprint]
+  - file: weeks/week11
+    pages: [100_lens]
