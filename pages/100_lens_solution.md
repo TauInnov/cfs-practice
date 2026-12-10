@@ -17,6 +17,7 @@ import pandas as pd
 
 # the lab log, one row per measurement:
 # the lens, the candle distance u and the image distance v (cm)
+# (three quote marks let one string run over several lines)
 log_text = """run,lens,u_cm,v_cm
 1,A,20,19.2
 2,A,25,16.3
