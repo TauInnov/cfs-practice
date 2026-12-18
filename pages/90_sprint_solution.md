@@ -13,6 +13,7 @@ orphan: true
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy import integrate
 
 names = ["Noa", "Ido", "Maya", "Omer", "Shira"]
 x = np.array([0, 20, 40, 60, 80, 100])      # position of each mark on the track (m)
@@ -25,85 +26,58 @@ t = np.array([[0.0, 3.49, 6.16, 8.88, 11.73, 14.77],
               [0.0, 3.97, 6.54, 8.98, 11.47, 14.06]])
 ```
 
-## שלב אחר שלב
+## סעיף אחר סעיף
 
-**1. מה מודפס.** הצורה היא <span dir="ltr">`(5, 6)`</span>: ציר 0 הוא הרץ, וציר 1 הוא הסימון. <span dir="ltr">`t[3]`</span> הוא כל הזמנים של עומר, ו-<span dir="ltr">`t[:, 3]`</span> הוא הזמנים של כל הרצים בסימון של 60 מטר. ל-<span dir="ltr">`np.diff(x)`</span> יש 5 ערכים, כי 6 סימונים תוחמים 5 מקטעים. `v_noa` יצא בערך 0.15: רצה לא מתקדמת בקצב כזה. המונה והמכנה הפוכים, ומה שהודפס הוא שניות למטר.
+**א.** שורה (2). שורה (1) הפוכה: מה שיוצא הוא שניות למטר, בערך 0.15. שורה (3) נעצרת עם <span dir="ltr">`ValueError: operands could not be broadcast together with shapes (5,) (4,6)`</span>, כי <span dir="ltr">`axis=0`</span> מחסר בין רצים ולא בין סימונים. שורה (4) רצה בלי שגיאה, אבל היא נותנת את המהירות הממוצעת מהזינוק ועד כל סימון, ולא את המהירות בכל מקטע.
 
 ```python
-print(t[3])           # [ 0.    3.46  5.82  8.06 10.35 12.67]: all the marks of Omer
-print(t[:, 3])        # [8.88 8.38 9.58 8.06 8.98]: every runner at 60 m
-v_noa = np.diff(x) / np.diff(t[0])
-print(v_noa)          # [5.73065903 7.4906367  7.35294118 7.01754386 6.57894737]
+v = np.diff(x) / np.diff(t, axis=1)          # line (2): runner, segment (m/s)
+print(v.shape)                                # (5, 5)
 ```
 
-**2. מלולאה לשורה אחת.** <span dir="ltr">`np.diff(t, axis=1)`</span> נותן את הזמן של כל רץ בכל מקטע, ו-<span dir="ltr">`np.diff(x)`</span> מתאים לכל השורות. שירה מזנקת לאט יותר, ובסימון של 60 מטר היא עדיין מאחורי נועה, אבל בסימון של 80 מטר היא כבר לפניה.
+**ב.** מודפסים <span dir="ltr">`(5, 5)`</span> ו-<span dir="ltr">`1.73`</span>. לכל רץ יש 5 מקטעים, ולכל מקטע זמן אמצע אחד. <span dir="ltr">`t_mid[3, 0]`</span> הוא אמצע המקטע הראשון של עומר: <span dir="ltr">&#8288;$(0 + 3.46) / 2 = 1.73$</span>.
 
 ```python
-v = np.diff(x) / np.diff(t, axis=1)          # shape (5, 5): runner, segment (m/s)
-t_mid = (t[:, :-1] + t[:, 1:]) / 2           # the middle time of every segment (s)
-print(np.all(abs(v - np.array(v_list)) < 1e-12))          # True
-print(np.all(abs(t_mid - np.array(mid_list)) < 1e-12))    # True
-print(x[t[4] < t[0]][0])                                  # 80
+# (5, 5)
+# 1.73
 ```
 
-**3. מנוסחה לפונקציה.** הפונקציה פועלת באותה דרך על מספרים ועל מערכים. `a` בצורה <span dir="ltr">`(5, 4)`</span>: חמישה מקטעים נותנים ארבעה זוגות סמוכים, עוד ערך אחד פחות. כולם מאיצים בהתחלה ומאטים בסוף. לתלמידה שרצה מקטע אחד יש מהירות אחת, ולכן אין אף זוג מקטעים והתאוצה היא מערך ריק. כדי לחשב תאוצה צריך לפחות שלושה סימונים.
+**ג.** שורה 3: הנקודות מצוירות מול <span dir="ltr">`t[i, :-1]`</span>, הזמן בתחילת כל מקטע. האורכים מתאימים ואין שגיאה, אבל כל נקודה זזה חצי מקטע אחורה, ולכן הנקודה הראשונה נופלת על 0 שניות. המהירות של מקטע שייכת לאמצע שלו, <span dir="ltr">`t_mid[i]`</span>. שורה 8: `v` בצורה <span dir="ltr">`(5, 5)`</span>, ולכן <span dir="ltr">`axis=0`</span> רץ בלי שגיאה. הוא נותן את המהירות המרבית בכל **מקטע**, <span dir="ltr">`[5.78 8.47 8.93 8.73 8.62]`</span>, ולא של כל רץ. לאורך המקטעים זה <span dir="ltr">`axis=1`</span>.
 
 ```python
-def accel(v1, t1, v2, t2):
-    return (v2 - v1) / (t2 - t1)
-
-print(accel(1.0, 0.5, 3.0, 1.5))                               # 2.0
-a = accel(v[:, :-1], t_mid[:, :-1], v[:, 1:], t_mid[:, 1:])
-print(a.shape)                                                 # (5, 4)
-print((a < 0).sum(axis=1))                                     # [3 2 3 2 2]
-
-t_short = np.array([0.0, 3.9])
-v_short = np.diff(x[:2]) / np.diff(t_short)
-m_short = (t_short[:-1] + t_short[1:]) / 2
-print(v_short, m_short)                                        # [5.12820513] [1.95]
-print(accel(v_short[:-1], m_short[:-1], v_short[1:], m_short[1:]))   # []
-```
-
-**4. תיקון קוד.** הטעות הראשונה: הנקודות מצוירות מול <span dir="ltr">`t[i, :-1]`</span>, הזמן בתחילת כל מקטע. האורכים מתאימים ואין שגיאה, אבל כל נקודה זזה חצי מקטע אחורה, ובגרף כל רץ נע כבר ב-0 שניות במהירות של 5 עד 6 מטר לשנייה. המהירות של מקטע שייכת לאמצע שלו, <span dir="ltr">`t_mid[i]`</span>. הטעות השנייה: `v` בצורה <span dir="ltr">`(5, 5)`</span>, ולכן <span dir="ltr">`axis=0`</span> רץ בלי שגיאה. הוא נותן את המהירות המרבית בכל **מקטע**, <span dir="ltr">`[5.78 8.47 8.93 8.73 8.62]`</span>, ולא של כל רץ: לנועה צריך לצאת 7.49.
-
-```python
-v_top = v.max(axis=1)                # the top speed of every runner (m/s)
-
 fig, ax = plt.subplots()
 for i in range(len(names)):
-    ax.plot(t_mid[i], v[i], "o-", label=names[i])
-ax.axhline(v_top.mean(), color="gray", linestyle="--", label="mean top speed")
+    ax.plot(t_mid[i], v[i], "o-", label=names[i])          # line 3: the middle of every segment
 ax.set_xlabel("t (s)")
 ax.set_ylabel("v (m/s)")
 ax.legend()
 plt.show()
-print(v_top)                                         # [7.4906367  8.36820084 7.11743772 8.92857143 8.19672131]
-print(f"mean top speed = {v_top.mean():.2f} m/s")    # mean top speed = 8.02 m/s
+v_top = v.max(axis=1)     # line 8: along the segments, one value per runner
+print(v_top[0])                                             # 7.490636704119851
+print(f"mean top speed = {v_top.mean():.2f} m/s")           # mean top speed = 8.02 m/s
+```
+
+**ד.** המסכה <span dir="ltr">`t_a < t_b`</span> מסמנת את הסימונים שבהם a חצה ראשון, ו-<span dir="ltr">`[0]`</span> בוחר את הראשון מביניהם, כמו בתבנית 4. כשאין אף סימון כזה, <span dir="ltr">`x[ahead]`</span> ריק, ו-<span dir="ltr">`[0]`</span> היה נעצר עם <span dir="ltr">`IndexError`</span>. לכן בודקים קודם עם <span dir="ltr">`.any()`</span>. שירה מזנקת לאט, ועוקפת את נועה רק בסימון של 80 מטר. מאיה אף פעם לא לפני נועה.
+
+```python
+def first_ahead(t_a, t_b, x):
+    ahead = t_a < t_b                 # True at every mark where runner a crossed first
+    if not ahead.any():
+        return None
+    return x[ahead][0]
+
+print(first_ahead(t_a, t_b, x_ex))    # 40
+print(first_ahead(t_b, t_a, x_ex))    # 20
+print(first_ahead(t_a, t_a, x_ex))    # None
+print(first_ahead(t[4], t[0], x))     # 80: Shira is ahead of Noa from 80 m
+print(first_ahead(t[2], t[0], x))     # None: Maya is never ahead of Noa
 ```
 
 ## תשובות שגויות נפוצות
 
-- **8.11:** <span dir="ltr">`axis=0`</span> לא תוקן.
+- **8.11:** שורה 8 לא תוקנה: הממוצע של המהירות המרבית בכל מקטע.
 - **8.93:** <span dir="ltr">`v.max()`</span> בלי `axis`: המהירות של הרץ המהיר ביותר, ולא הממוצע.
 - **7.24:** <span dir="ltr">`v.mean()`</span>: הממוצע של כל המהירויות בכל המקטעים, ולא של המרביות.
 - **7.09:** המהירות הממוצעת על כל המרוץ, <span dir="ltr">`100 / t[:, -1]`</span>, ולא המרבית.
-
-## למי שסיים
-
-**(א)**
-
-```python
-t_new = np.array([0.0, 3.66, 6.20, 8.66, 11.17, 13.80])
-t6 = np.concatenate([t, t_new[None, :]])           # shape (6, 6)
-v6 = np.diff(x) / np.diff(t6, axis=1)
-print(f"{v6.max(axis=1).mean():.2f}")              # 8.04
-```
-
-**(ב)** מודפסים 25 מספרים ולא 5. <span dir="ltr">`t_mid[order]`</span> בוחר **שורות** שלמות של `t_mid`, שורה לכל ערך של `order`. צריך ערך אחד מכל שורה, <span dir="ltr">`t_mid[i, order[i]]`</span>, ובשבוע הזה עושים את זה בלולאה.
-
-```python
-for i in range(len(names)):
-    print(names[i], f"{t_mid[i, order[i]]:.3f}")   # Noa 4.825, Ido 7.185, Maya 5.255, Omer 6.940, Shira 7.760
-```
 
 <p><a href="../board.html?round=sprint">→ חזרה ללוח התשובות</a></p>
