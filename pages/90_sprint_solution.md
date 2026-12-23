@@ -57,12 +57,12 @@ print(v_top[0])                                             # 7.490636704119851
 print(f"mean top speed = {v_top.mean():.2f} m/s")           # mean top speed = 8.02 m/s
 ```
 
-**ד.** המסכה <span dir="ltr">`t_a < t_b`</span> מסמנת את הסימונים שבהם a חצה ראשון, ו-<span dir="ltr">`[0]`</span> בוחר את הראשון מביניהם, כמו בתבנית 4. כשאין אף סימון כזה, <span dir="ltr">`x[ahead]`</span> ריק, ו-<span dir="ltr">`[0]`</span> היה נעצר עם <span dir="ltr">`IndexError`</span>. לכן בודקים קודם עם <span dir="ltr">`.any()`</span>. שירה מזנקת לאט, ועוקפת את נועה רק בסימון של 80 מטר. מאיה אף פעם לא לפני נועה.
+**ד.** המסכה <span dir="ltr">`t_a < t_b`</span> מסמנת את הסימונים שבהם a חצה ראשון, ו-<span dir="ltr">`[0]`</span> בוחר את הראשון מביניהם, כמו בתבנית 4. כשאין אף סימון כזה, <span dir="ltr">`x[ahead]`</span> ריק, ו-<span dir="ltr">`[0]`</span> היה נעצר עם <span dir="ltr">`IndexError`</span>. לכן בודקים קודם עם <span dir="ltr">`np.any`</span>. שירה מזנקת לאט, ועוקפת את נועה רק בסימון של 80 מטר. מאיה אף פעם לא לפני נועה.
 
 ```python
 def first_ahead(t_a, t_b, x):
     ahead = t_a < t_b                 # True at every mark where runner a crossed first
-    if not ahead.any():
+    if not np.any(ahead):
         return None
     return x[ahead][0]
 
