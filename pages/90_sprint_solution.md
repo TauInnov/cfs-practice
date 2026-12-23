@@ -6,78 +6,71 @@ orphan: true
 
 <p><a href="../board.html?round=sprint">→ חזרה ללוח התשובות</a></p>
 
-**התשובה:** <span dir="ltr">`8.02`</span> מטר לשנייה.
+**התשובה:** <span dir="ltr">`6.5`</span> מטר לשנייה.
 
 ## הנתונים
 
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy import integrate
 
-names = ["Noa", "Ido", "Maya", "Omer", "Shira"]
-x = np.array([0, 20, 40, 60, 80, 100])      # position of each mark on the track (m)
+x = np.array([0, 20, 40, 60, 80, 100])           # position of each mark (m)
 
-# the time each runner crossed each mark (s): one row per runner, one column per mark
-t = np.array([[0.0, 3.49, 6.16, 8.88, 11.73, 14.77],
-              [0.0, 3.56, 5.99, 8.38, 10.85, 13.39],
-              [0.0, 3.85, 6.66, 9.58, 12.76, 16.11],
-              [0.0, 3.46, 5.82, 8.06, 10.35, 12.67],
-              [0.0, 3.97, 6.54, 8.98, 11.47, 14.06]])
+# the time at each mark (s): one row per runner, one column per mark
+t = np.array([[0.0, 4.0, 8.0, 12.0, 17.0, 22.0],     # row 0: Noa
+              [0.0, 5.0, 9.0, 11.5, 14.0, 18.0]])    # row 1: Omer
 ```
 
 ## סעיף אחר סעיף
 
-**א.** שורה (2). שורה (1) הפוכה: מה שיוצא הוא שניות למטר, בערך 0.15. שורה (3) נעצרת עם <span dir="ltr">`ValueError: operands could not be broadcast together with shapes (5,) (4,6)`</span>, כי <span dir="ltr">`axis=0`</span> מחסר בין רצים ולא בין סימונים. שורה (4) רצה בלי שגיאה, אבל היא נותנת את המהירות הממוצעת מהזינוק ועד כל סימון, ולא את המהירות בכל מקטע.
+**א.** מרחק חלקי זמן: <span dir="ltr">`np.diff(x)`</span> הוא 20 בכל מקטע, ו-<span dir="ltr">`np.diff(t[0])`</span> הוא <span dir="ltr">`[4. 4. 4. 5. 5.]`</span>.
 
 ```python
-v = np.diff(x) / np.diff(t, axis=1)          # line (2): runner, segment (m/s)
-print(v.shape)                                # (5, 5)
+v_noa = np.diff(x) / np.diff(t[0])            # (A)
+print(v_noa)                                  # [5. 5. 5. 4. 4.]
 ```
 
-**ב.** מודפסים <span dir="ltr">`(5, 5)`</span> ו-<span dir="ltr">`1.73`</span>. לכל רץ יש 5 מקטעים, ולכל מקטע זמן אמצע אחד. <span dir="ltr">`t_mid[3, 0]`</span> הוא אמצע המקטע הראשון של עומר: <span dir="ltr">&#8288;$(0 + 3.46) / 2 = 1.73$</span>.
+**ב.** שורה (3): לאורך השורה של כל רץ, <span dir="ltr">`axis=1`</span>, מחסרים כל סימון מהבא אחריו. שורה (1) הפוכה, שניות למטר: 0.2 במקום 5. שורה (2) מחסרת רץ מרץ, ונעצרת עם <span dir="ltr">`ValueError: operands could not be broadcast together with shapes (5,) (1,6)`</span>.
 
 ```python
-# (5, 5)
-# 1.73
+v = np.diff(x) / np.diff(t, axis=1)           # line (3): runner, segment (m/s)
+print(v)                                      # [[5. 5. 5. 4. 4.]
+                                              #  [4. 5. 8. 8. 5.]]
+print(v.shape)                                # (2, 5)
 ```
 
-**ג.** שורה 3: הנקודות מצוירות מול <span dir="ltr">`t[i, :-1]`</span>, הזמן בתחילת כל מקטע. האורכים מתאימים ואין שגיאה, אבל כל נקודה זזה חצי מקטע אחורה, ולכן הנקודה הראשונה נופלת על 0 שניות. המהירות של מקטע שייכת לאמצע שלו, <span dir="ltr">`t_mid[i]`</span>. שורה 8: `v` בצורה <span dir="ltr">`(5, 5)`</span>, ולכן <span dir="ltr">`axis=0`</span> רץ בלי שגיאה. הוא נותן את המהירות המרבית בכל **מקטע**, <span dir="ltr">`[5.78 8.47 8.93 8.73 8.62]`</span>, ולא של כל רץ. לאורך המקטעים זה <span dir="ltr">`axis=1`</span>.
+**ג.** <span dir="ltr">`t_omer[:-1]`</span> הוא הזמן בתחילת כל מקטע. האורך מתאים ואין שגיאה, אבל כל נקודה זזה חצי מקטע אחורה, ולכן הראשונה נופלת על 0 שניות. האמצע של כל מקטע הוא הממוצע של ההתחלה ושל הסוף שלו.
 
 ```python
+t_mid = (t_omer[:-1] + t_omer[1:]) / 2        # (A)
+print(t_mid)                                  # [ 2.5   7.   10.25 12.75 16.  ]
 fig, ax = plt.subplots()
-for i in range(len(names)):
-    ax.plot(t_mid[i], v[i], "o-", label=names[i])          # line 3: the middle of every segment
+ax.plot(t_mid, v[1], "o-")                    # line 3, fixed
 ax.set_xlabel("t (s)")
 ax.set_ylabel("v (m/s)")
-ax.legend()
 plt.show()
-v_top = v.max(axis=1)     # line 8: along the segments, one value per runner
-print(v_top[0])                                             # 7.490636704119851
-print(f"mean top speed = {v_top.mean():.2f} m/s")           # mean top speed = 8.02 m/s
 ```
 
-**ד.** המסכה <span dir="ltr">`t_a < t_b`</span> מסמנת את הסימונים שבהם a חצה ראשון, ו-<span dir="ltr">`[0]`</span> בוחר את הראשון מביניהם, כמו בתבנית 4. כשאין אף סימון כזה, <span dir="ltr">`x[ahead]`</span> ריק, ו-<span dir="ltr">`[0]`</span> היה נעצר עם <span dir="ltr">`IndexError`</span>. לכן בודקים קודם עם <span dir="ltr">`np.any`</span>. שירה מזנקת לאט, ועוקפת את נועה רק בסימון של 80 מטר. מאיה אף פעם לא לפני נועה.
+**ד.** <span dir="ltr">`axis=0`</span> נותן את המהירות המרבית בכל **מקטע**: חמישה מספרים. לאורך המקטעים, <span dir="ltr">`axis=1`</span>, מתקבל מספר אחד לכל רץ.
 
 ```python
-def first_ahead(t_a, t_b, x):
-    ahead = t_a < t_b                 # True at every mark where runner a crossed first
-    if not np.any(ahead):
-        return None
-    return x[ahead][0]
+v_top = v.max(axis=1)                         # the first line, fixed
+print(v_top)                                  # [5. 8.]
+print(v_top.mean())                           # 6.5
+```
 
-print(first_ahead(t_a, t_b, x_ex))    # 40
-print(first_ahead(t_b, t_a, x_ex))    # 20
-print(first_ahead(t_a, t_a, x_ex))    # None
-print(first_ahead(t[4], t[0], x))     # 80: Shira is ahead of Noa from 80 m
-print(first_ahead(t[2], t[0], x))     # None: Maya is never ahead of Noa
+**למי שסיים.** זמן קטן יותר פירושו שהגיע קודם. עומר היה לראשונה לפני נועה בסימון של 60 מטר: 11.5 שניות מול 12.
+
+```python
+ahead = t[1] < t[0]                           # (A)
+print(ahead)                                  # [False False False  True  True  True]
+print(x[ahead][0])                            # 60
 ```
 
 ## תשובות שגויות נפוצות
 
-- **8.11:** שורה 8 לא תוקנה: הממוצע של המהירות המרבית בכל מקטע.
-- **8.93:** <span dir="ltr">`v.max()`</span> בלי `axis`: המהירות של הרץ המהיר ביותר, ולא הממוצע.
-- **7.24:** <span dir="ltr">`v.mean()`</span>: הממוצע של כל המהירויות בכל המקטעים, ולא של המרביות.
-- **7.09:** המהירות הממוצעת על כל המרוץ, <span dir="ltr">`100 / t[:, -1]`</span>, ולא המרבית.
+- **6.2:** <span dir="ltr">`axis=0`</span> לא תוקן: הממוצע של המהירות המרבית בכל מקטע.
+- **8:** <span dir="ltr">`v.max()`</span> בלי `axis`: המהירות המרבית של עומר בלבד.
+- **5.3:** <span dir="ltr">`v.mean()`</span>: הממוצע של כל המהירויות, ולא של המרביות.
 
 <p><a href="../board.html?round=sprint">→ חזרה ללוח התשובות</a></p>

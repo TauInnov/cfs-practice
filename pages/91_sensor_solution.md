@@ -6,7 +6,7 @@ orphan: true
 
 <p><a href="../board.html?round=sensor">→ חזרה ללוח התשובות</a></p>
 
-**התשובה:** <span dir="ltr">`8.5`</span> שניות. בהגשה באמצע: <span dir="ltr">`41.62`</span> מטר.
+**התשובה:** <span dir="ltr">`6.0`</span> שניות. בהגשה באמצע: <span dir="ltr">`14.0`</span> מטר.
 
 ## הנתונים
 
@@ -14,59 +14,56 @@ orphan: true
 import numpy as np
 from scipy import integrate
 
-t = np.arange(27) * 0.5          # the time of every reading, from the start (s)
-# Omer's speed at every reading (m/s)
-v = np.array([0.0, 2.79, 4.68, 5.97, 6.92, 7.51, 8.01, 8.38, 8.47,
-              8.59, 8.74, 8.78, 8.80, 8.75, 8.80, 8.84, 8.71, 8.75,
-              8.64, 8.66, 8.61, 8.69, 8.60, 8.67, 8.65, 8.60, 8.44])
+t = np.array([0.0, 2.0, 4.0, 6.0, 8.0])      # the time of every reading (s)
+v = np.array([0.0, 4.0, 6.0, 8.0, 8.0])      # Omer's speed at every reading (m/s)
+dt = 2.0                                     # the time between two readings (s)
 ```
 
 ## סעיף אחר סעיף
 
-**א.** שורה (2), עם 26 ערכים: 27 מדידות תוחמות 26 מרווחים, והמרחק בכל מרווח הוא המהירות הממוצעת בו כפול 0.5 שניות. שורה (1) נותנת 27 ערכים, פרוסה לכל מדידה, ולכן מאריכה את הריצה בחצי שנייה. שורה (3) היא השינוי במהירות, ולא מרחק. שורה (4) צוברת את המדידות, ולא נותנת ערך לכל מרווח.
+**א.** בטבלה: המהירויות הממוצעות הן 2, 5, 7 ו-8, והמרחקים 4, 10, 14 ו-16. חמש מדידות תוחמות ארבעה מרווחים.
 
 ```python
-d_step = (v[:-1] + v[1:]) / 2 * 0.5     # line (2): the mean speed of every interval, times 0.5 s
-print(len(d_step))                       # 26
+d_step = (v[:-1] + v[1:]) / 2 * dt           # (A)
+print(d_step)                                # [ 4. 10. 14. 16.]
 ```
 
-**ב.** <span dir="ltr">`np.cumsum(d_step)`</span> נותן את המרחק בסוף כל מרווח: 26 ערכים. <span dir="ltr">`np.concatenate`</span> מוסיף בהתחלה את 0, המרחק ברגע הזינוק, ולכן `d[12]` הוא המרחק ב-`t[12]`, אחרי 6 שניות. הצבירה עד הרגע האחרון שווה ל-`trapezoid`, כי זה אותו סכום של טרפזים, כמו בתבנית 6.
+**ב.** <span dir="ltr">`np.cumsum`</span> נותן את המרחק בסוף כל מרווח, ו-<span dir="ltr">`np.concatenate`</span> מוסיף בהתחלה את ה-0 של הזינוק. עכשיו יש ערך לכל מדידה, והמרחק אחרי 4 שניות הוא <span dir="ltr">`d[2]`</span>, כלומר 14. הערך האחרון שווה ל-`trapezoid`, כי זה אותו סכום של טרפזים.
 
 ```python
-d = np.concatenate([[0.0], np.cumsum(d_step)])    # the distance at every reading (m)
-print(len(d) == len(t))                           # True
-print(d[-1], integrate.trapezoid(v, t))           # 102.41500000000002 102.415
-print(f"{d[12]:.2f}")                             # 41.62
+d = np.concatenate([[0.0], np.cumsum(d_step)])    # (A)
+print(d)                                          # [ 0.  4. 14. 28. 44.]
+print(d[-1], integrate.trapezoid(v, t))           # 44.0 44.0
+print(d[2])                                       # 14.0
 ```
 
-**ג.** המסכה <span dir="ltr">`d >= d_goal`</span> מסמנת את כל המדידות מהרגע שבו המרחק הגיע ליעד, ו-<span dir="ltr">`[0]`</span> בוחר את הראשונה, כמו בתבנית 4. כשהיעד לא הושג, המסכה כולה `False`, ולכן בודקים קודם עם <span dir="ltr">`np.any`</span>. עומר עבר 60 מטר בין המדידה של 8.0 שניות (<span dir="ltr">`d[16]`</span>, כ-59.2 מטר) למדידה של 8.5 שניות. החיישן מודד רק כל חצי שנייה, ולכן הוא נותן את רגע המדידה הראשון אחרי שעומר עבר את הסימון, ולא את הרגע עצמו. 8.06 שניות של המצלמה נמצאות באותה חצי שנייה.
+**ג.** המסכה מסמנת את המדידות מהיעד והלאה, ו-<span dir="ltr">`[0]`</span> בוחר את הראשונה. אחרי 4 שניות עומר עבר 14 מטר, ואחרי 6 שניות 28, ולכן התשובה היא 6.
 
 ```python
 def time_to(t, d, d_goal):
-    reached = d >= d_goal          # True at every reading from the goal on
+    reached = d >= d_goal                         # (A)
     if not np.any(reached):
         return None
-    return t[reached][0]
+    return t[reached][0]                          # (B)
 
-print(time_to(t_ex, d_ex, 5.0))    # 2.0
-print(time_to(t_ex, d_ex, 4.0))    # 2.0
-print(time_to(t_ex, d_ex, 10.0))   # None
-print(time_to(t, d, 60))           # 8.5
+print(time_to(t, d, 10))                          # 4.0
+print(time_to(t, d, 50))                          # None
+print(time_to(t, d, 20))                          # 6.0
 ```
+
+**למי שסיים.** החיישן מודד רק כל 2 שניות. עומר עבר 20 מטר בין 4 ל-6 שניות, והפונקציה מחזירה את המדידה הראשונה שאחרי זה. עם מדידות צפופות יותר, הערך יהיה קרוב יותר לרגע האמיתי.
 
 ## תשובות שגויות נפוצות
 
 **בהגשה באמצע:**
 
-- **46.01:** בלי <span dir="ltr">`np.concatenate`</span>: <span dir="ltr">`np.cumsum(d_step)[12]`</span> הוא המרחק בסוף המרווח ה-13, אחרי 6.5 שניות.
-- **43.82:** <span dir="ltr">`np.cumsum(v * 0.5)`</span>: פרוסה לכל מדידה, בלי ממוצע ובלי 0 בהתחלה.
-- **39.42:** <span dir="ltr">`v[:-1] * 0.5`</span>: רק המהירות בתחילת כל מרווח, ולא הממוצע.
+- **28:** בלי ה-0 בהתחלה: <span dir="ltr">`np.cumsum(d_step)[2]`</span> הוא המרחק אחרי 6 שניות.
+- **20:** <span dir="ltr">`np.cumsum(v * dt)`</span>: פרוסה לכל מדידה, בלי ממוצע.
+- **8:** <span dir="ltr">`v[:-1] * dt`</span>: רק המהירות בתחילת כל מרווח, ולא הממוצע.
 
 **בהגשה בסוף:**
 
-- **17:** האינדקס של רגע המדידה, ולא הזמן.
-- **8.0:** המרחק חושב עם <span dir="ltr">`np.cumsum(v * 0.5)`</span>, ולכן הוא גדול מדי בכל רגע.
-
-אם `d` חושב בלי <span dir="ltr">`np.concatenate`</span>, יש בו 26 ערכים, ו-<span dir="ltr">`t[d >= 60]`</span> נעצר עם <span dir="ltr">`IndexError: boolean index did not match indexed array along axis 0; size of axis is 27 but size of corresponding boolean axis is 26`</span>.
+- **3:** האינדקס של המדידה, ולא הזמן.
+- **4:** המרחק חושב עם <span dir="ltr">`np.cumsum(v * dt)`</span>, ולכן הוא גדול מדי.
 
 <p><a href="../board.html?round=sensor">→ חזרה ללוח התשובות</a></p>
