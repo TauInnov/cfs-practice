@@ -26,13 +26,13 @@ import numpy as np
 #  3      7        1        7.5
 ```
 
-**ב.** הערך הראשון ששונה הוא <span dir="ltr">`v[2]`</span>: 10 במקום 6. <span dir="ltr">`v[1]`</span> יוצא נכון במקרה, כי <span dir="ltr">`v[0]`</span> הוא 0. השגיאה בשורה 4: ההתנגדות נוספה לדחיפה, במקום להפחית ממנה.
+**ב.** הערך הראשון ששונה הוא <span dir="ltr">`v[2]`</span>: 8 במקום 6. השגיאה בשורה 4: ההתנגדות מחושבת מ-<span dir="ltr">`v[n + 1]`</span>, התא שהסיבוב הזה ממלא, ובזמן החישוב הוא עדיין 0. לכן ההתנגדות תמיד 0, והמהירות עולה ב-4 בכל צעד. <span dir="ltr">`v[1]`</span> יוצא נכון במקרה, כי גם <span dir="ltr">`v[0]`</span> הוא 0. התיקון: המהירות הנוכחית, <span dir="ltr">`v[n]`</span>.
 
 ```python
 push, k, dt, n_steps = 8.0, 1.0, 0.5, 5
 v = np.zeros(n_steps)
 for n in range(n_steps - 1):
-    v[n + 1] = v[n] + (push - k * v[n]) * dt     # line 4, fixed: a minus sign
+    v[n + 1] = v[n] + (push - k * v[n]) * dt     # line 4, fixed: v[n], not v[n + 1]
 print(v)                                         # [0.  4.  6.  7.  7.5]
 ```
 
@@ -48,7 +48,12 @@ print(x)                                         # [0.  0.  2.  5.  8.5]
 print(t[x >= 5][0])                              # (B) 1.5
 ```
 
-**ד.** <span dir="ltr">`v[1]`</span> יהיה 2: <span dir="ltr">&#8288;$0 + 8 \cdot 0.25 = 2$</span>. הוא קטן יותר כי הוא המהירות אחרי רבע שנייה, ולא אחרי חצי שנייה.
+**ד.** <span dir="ltr">`range(n_steps - 1)`</span> הוא <span dir="ltr">`range(20)`</span>, ולכן הלולאה רצה 20 פעמים, וממלאת את <span dir="ltr">`v[1]`</span> עד <span dir="ltr">`v[20]`</span>. <span dir="ltr">`t`</span> הוא <span dir="ltr">`np.arange(21) * 0.5`</span>, כלומר 0, ‏0.5, ‏1.0 וכן הלאה, ולכן <span dir="ltr">`t[-1]`</span> הוא 10.0: הזמן בצעד 20. מספר הצעד אינו הזמן.
+
+```python
+# 20 rounds: range(20) gives n = 0, 1, ..., 19
+# t[-1] = 20 * 0.5 = 10.0
+```
 
 **50 מטר.**
 
