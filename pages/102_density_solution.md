@@ -43,22 +43,29 @@ known = {"aluminium": 2.7, "iron": 7.9, "copper": 9.0}
 # copper
 ```
 
-**ג.** <span dir="ltr">`small`</span> שומר את התוויות 0, ‏2 ו-5, ו-<span dir="ltr">`large`</span> את התוויות 1, ‏3 ו-6. חיסור של שתי סדרות מתאים בין ערכים לפי התווית, ואין אף תווית משותפת. לכן שורה 5 מדפיסה 6 ערכים, כולם <span dir="ltr">`NaN`</span>, ושורה 7 מדפיסה <span dir="ltr" style="white-space:nowrap">`largest change: nan`</span>. השגיאה בשורה 4. <span dir="ltr">`to_numpy()`</span> מוריד את התוויות, והחיסור נעשה לפי הסדר.
+**ג.** <span dir="ltr">`small`</span> שומר את התוויות 0, ‏2 ו-5, ו-<span dir="ltr">`large`</span> את התוויות 1, ‏3 ו-6. חיסור של שתי סדרות מתאים בין ערכים לפי התווית, ואין אף תווית משותפת. לכן שורה 5 מדפיסה 6 ערכים, כולם <span dir="ltr">`NaN`</span>, ושורה 7 מדפיסה <span dir="ltr" style="white-space:nowrap">`largest change: nan`</span>.
+
+**ד.** השגיאה בשורה 4. <span dir="ltr">`to_numpy()`</span> מוריד את התוויות, והחיסור נעשה לפי הסדר.
 
 ```python
 change = large.to_numpy() - small.to_numpy()  # line 4, fixed
 print(change)                                  # [0.05 0.08 0.2 ]
-biggest = change.max()
-print(f"largest change: {biggest:.2f}")       # largest change: 0.20
 ```
 
-**ד.** <span dir="ltr">`groupby`</span> נותן את הצפיפות הממוצעת של כל חומר, והדגימה שבה המסה לא נרשמה לא נספרת. הלולאה עוברת על שמות החומרים, ושולפת מהסדרה את הממוצע לפי השם.
+**ה.** ההפרש הגדול ביותר הוא 0.2, והפורמט <span dir="ltr">`.2f`</span> מדפיס שתי ספרות אחרי הנקודה.
+
+```python
+biggest = change.max()
+print(f"largest change: {biggest:.2f}")   # largest change: 0.20
+```
+
+**ו.** <span dir="ltr">`groupby`</span> נותן את הצפיפות הממוצעת של כל חומר, והדגימה שבה המסה לא נרשמה לא נספרת. הלולאה עוברת על שמות החומרים, ושולפת מהסדרה את הממוצע לפי השם.
 
 ```python
 means = log.groupby("material")["rho"].mean()
 # means: A 2.725, B 7.84, C 8.9
 for m in log["material"].unique():
-    name = closest(means[m], known)
+    name = closest(means.loc[m], known)
     print(f"{m}: {name}")
 # A: aluminium
 # B: iron
@@ -68,7 +75,7 @@ for m in log["material"].unique():
 **הגשה.**
 
 ```python
-rho_b = log.groupby("material")["rho"].mean()["B"]
+rho_b = means.loc["B"]
 print(rho_b)                                             # 7.84
 ```
 
